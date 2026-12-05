@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#050914">
+<title>Strike Zone 26</title>
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">
+{ "imports": { "three": "./lib/three.module.js", "three/addons/": "./lib/addons/" } }
+</script>
+</head>
+<body>
+<canvas id="gl"></canvas>
+
+<!-- Loading -->
+<div id="loading" class="screen show">
+  <div class="logo big"><span>STRIKE</span><b>ZONE</b><i>26</i></div>
+  <div class="loadbar"><div id="loadfill"></div></div>
+  <div id="loadtext">Building stadium…</div>
+</div>
+
+<!-- Top bar (menus) -->
+<div id="topbar" class="hidden">
+  <div class="logo small"><span>STRIKE</span><b>ZONE</b><i>26</i></div>
+  <div class="spacer"></div>
+  <div class="teamchip" id="topteam"></div>
+  <div class="coins"><div class="coin"></div><span id="coinval">0</span></div>
+</div>
+
+<!-- Main menu -->
+<div id="menu-main" class="screen menu">
+  <div class="menu-col">
+    <div class="eyebrow">Season 26 · Ultimate Football</div>
+    <h1 class="hero">READY FOR<br><em>KICK OFF?</em></h1>
+    <button class="btn primary big" data-go="prematch"><span class="ico">▶</span> Play Match</button>
+    <button class="btn" data-go="teams"><span class="ico">⛨</span> Change Team</button>
+    <button class="btn" data-go="shop"><span class="ico">◉</span> Ball Shop</button>
+    <button class="btn" data-go="settings"><span class="ico">⚙</span> Settings</button>
+    <button class="btn ghost" data-go="controls"><span class="ico">⌨</span> Controls</button>
+  </div>
+  <div class="card stats-card">
+    <div class="card-title">Career</div>
+    <div class="stat-grid" id="career"></div>
+    <div class="hint">Win matches to earn coins and unlock legendary match balls.</div>
+  </div>
+</div>
+
+<!-- Team select -->
+<div id="menu-teams" class="screen menu wide">
+  <div class="panel">
+    <div class="panel-head"><button class="back" data-go="main">‹</button><h2>Choose Your Team</h2></div>
+    <div class="team-grid" id="teamgrid"></div>
+  </div>
+</div>
+
+<!-- Ball shop -->
+<div id="menu-shop" class="screen menu wide">
+  <div class="panel">
+    <div class="panel-head"><button class="back" data-go="main">‹</button><h2>Ball Shop</h2><div class="spacer"></div><div class="hint">Better balls = more power, curve &amp; control</div></div>
+    <div class="ball-grid" id="ballgrid"></div>
+  </div>
+</div>
+
+<!-- Pre-match -->
+<div id="menu-prematch" class="screen menu wide">
+  <div class="panel">
+    <div class="panel-head"><button class="back" data-go="main">‹</button><h2>Match Setup</h2></div>
+    <div class="versus">
+      <div class="vs-team" id="vs-home"></div>
+      <div class="vs-mid">VS</div>
+      <div class="vs-team" id="vs-away">
+      </div>
+    </div>
+    <div class="vs-arrows"><span></span><div><button class="btn small" id="opp-prev">‹ Opponent</button><button class="btn small" id="opp-next">Opponent ›</button></div></div>
+    <div class="setup-row">
+      <div class="setup-item"><label>Difficulty</label><div class="seg" data-setting="difficulty"></div></div>
+      <div class="setup-item"><label>Half length</label><div class="seg" data-setting="matchLength"></div></div>
+    </div>
+    <div class="setup-row">
+      <div class="setup-item"><label>Match ball</label><div id="pm-ball" class="pm-ball"></div></div>
+      <div class="setup-item"><label>Win reward</label><div id="pm-reward" class="pm-reward"></div></div>
+    </div>
+    <button class="btn primary big wide" id="kickoff-btn"><span class="ico">▶</span> Kick Off</button>
+  </div>
+</div>
+
+<!-- Settings -->
+<div id="menu-settings" class="screen menu wide">
+  <div class="panel">
+    <div class="panel-head"><button class="back" id="settings-back">‹</button><h2>Settings</h2></div>
+    <div class="tabs" id="settings-tabs">
+      <button class="tab active" data-tab="gameplay">Gameplay</button>
+      <button class="tab" data-tab="graphics">Graphics</button>
+      <button class="tab" data-tab="audio">Audio</button>
+      <button class="tab" data-tab="controls">Controls</button>
+    </div>
+    <div class="tab-body" data-body="gameplay">
+      <div class="setting"><div><b>Difficulty</b><small>Higher difficulty = bigger coin rewards</small></div><div class="seg" data-setting="difficulty"></div></div>
+      <div class="setting"><div><b>Match length</b><small>Real minutes for a full 90</small></div><div class="seg" data-setting="matchLength"></div></div>
+      <div class="setting"><div><b>Camera</b><small>Match camera angle</small></div><div class="seg" data-setting="camera"></div></div>
+      <div class="setting"><div><b>Auto switch player</b><small>Automatically control the defender nearest the ball</small></div><div class="toggle" data-setting="autoSwitch"></div></div>
+      <div class="setting"><div><b>Radar / minimap</b></div><div class="toggle" data-setting="minimap"></div></div>
+    </div>
+    <div class="tab-body hidden" data-body="graphics">
+      <div class="setting"><div><b>Graphics quality</b><small>Shadows, resolution, crowd density, pitch detail</small></div><div class="seg" data-setting="quality"></div></div>
+      <div class="setting"><div><b>Bloom / glow</b><small>Floodlight &amp; neon glow post-processing</small></div><div class="toggle" data-setting="bloom"></div></div>
+      <div class="setting"><div><b>Show FPS</b></div><div class="toggle" data-setting="showFps"></div></div>
+    </div>
+    <div class="tab-body hidden" data-body="audio">
+      <div class="setting"><div><b>Master volume</b></div><input type="range" min="0" max="1" step="0.05" data-setting="masterVolume"></div>
+      <div class="setting"><div><b>Crowd volume</b></div><input type="range" min="0" max="1" step="0.05" data-setting="crowdVolume"></div>
+      <div class="setting"><div><b>Effects volume</b></div><input type="range" min="0" max="1" step="0.05" data-setting="sfxVolume"></div>
+    </div>
+    <div class="tab-body hidden" data-body="controls">
+      <div class="setting"><div><b>Touch controls</b><small>On-screen joystick &amp; buttons</small></div><div class="seg" data-setting="touchControls"></div></div>
+      <div class="controls-table" id="controls-table-s"></div>
+      <div class="setting danger"><div><b>Reset progress</b><small>Coins, balls, team and stats</small></div><button class="btn small danger" id="reset-btn">Reset</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- Controls -->
+<div id="menu-controls" class="screen menu wide">
+  <div class="panel">
+    <div class="panel-head"><button class="back" id="controls-back">‹</button><h2>Controls</h2></div>
+    <div class="controls-table" id="controls-table"></div>
+  </div>
+</div>
+
+<!-- HUD -->
+<div id="hud" class="hidden">
+  <div id="scorebug">
+    <div class="sb-team home"><i id="sb-hc"></i><span id="sb-hn">HOM</span></div>
+    <div class="sb-score"><span id="sb-hs">0</span><b>-</b><span id="sb-as">0</span></div>
+    <div class="sb-team away"><span id="sb-an">AWY</span><i id="sb-ac"></i></div>
+    <div class="sb-clock" id="sb-clock">00:00</div>
+  </div>
+  <div id="player-tag"><span id="pt-num">10</span><span id="pt-name">PLAYER</span></div>
+  <canvas id="minimap" width="210" height="136"></canvas>
+  <div id="power"><div id="power-fill"></div><span>POWER</span></div>
+  <div id="banner"><div id="banner-title"></div><div id="banner-sub"></div></div>
+  <div id="toast"></div>
+  <div id="fps"></div>
+  <button id="pause-btn">❚❚</button>
+  <div id="touch" class="hidden">
+    <div id="stick"><div id="knob"></div></div>
+    <div id="tbtns">
+      <button class="tbtn shoot" data-act="shoot">SHOOT<small>/ TACKLE</small></button>
+      <button class="tbtn pass" data-act="pass">PASS</button>
+      <button class="tbtn lob" data-act="lob">LOB</button>
+      <button class="tbtn sprint" data-act="sprint">SPRINT</button>
+      <button class="tbtn switch" data-act="switch">SWITCH</button>
+    </div>
+  </div>
+</div>
+
+<!-- Pause -->
+<div id="menu-pause" class="screen menu">
+  <div class="panel narrow">
+    <h2 class="center">Paused</h2>
+    <div id="pause-score" class="pause-score"></div>
+    <button class="btn primary" id="resume-btn"><span class="ico">▶</span> Resume</button>
+    <button class="btn" id="pause-settings"><span class="ico">⚙</span> Settings</button>
+    <button class="btn" id="pause-controls"><span class="ico">⌨</span> Controls</button>
+    <button class="btn ghost danger" id="quit-btn"><span class="ico">✕</span> Quit Match</button>
+  </div>
+</div>
+
+<!-- Results -->
+<div id="menu-results" class="screen menu">
+  <div class="panel narrow results">
+    <div id="res-outcome" class="res-outcome">VICTORY</div>
+    <div class="res-score">
+      <div class="res-team" id="res-home"></div>
+      <div class="res-nums"><span id="res-hs">0</span><b>-</b><span id="res-as">0</span></div>
+      <div class="res-team" id="res-away"></div>
+    </div>
+    <div class="res-scorers" id="res-scorers"></div>
+    <div class="res-stats" id="res-stats"></div>
+    <div class="res-coins"><div class="coin"></div>+<span id="res-coins">0</span><small>coins</small></div>
+    <button class="btn primary big wide" id="res-continue">Continue</button>
+  </div>
+</div>
+
+<!-- Confirm modal -->
+<div id="modal" class="screen">
+  <div class="panel narrow">
+    <h2 class="center" id="modal-title">Are you sure?</h2>
+    <p class="center" id="modal-text"></p>
+    <div class="row"><button class="btn" id="modal-no">Cancel</button><button class="btn primary" id="modal-yes">Confirm</button></div>
+  </div>
+</div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
