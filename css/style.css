@@ -251,3 +251,8 @@ kbd { display: inline-block; padding: 3px 8px; border-radius: 6px; background: r
   #stick { transform: scale(0.85); transform-origin: bottom left; }
   #minimap { display: none; }
 }
+
+.start-top { margin-top: 14px; }
+.sticky-start { position: sticky; bottom: -28px; margin: 18px -28px -28px; padding: 14px 28px 20px; background: linear-gradient(180deg, rgba(8,14,30,0), rgba(8,14,30,0.95) 35%); z-index: 2; }
+.sticky-start .btn.wide { margin-top: 0; }
+@media (max-width: 760px) { .sticky-start { margin: 18px -18px -18px; padding: 12px 18px 16px; bottom: -18px; } }

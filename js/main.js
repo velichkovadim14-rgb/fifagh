@@ -613,6 +613,7 @@ async function startMatch() {
   hideLoading();
 }
 $('#kickoff-btn').onclick = startMatch;
+$('#start-btn').onclick = startMatch;
 
 function endMatch(res) {
   const m = game.match;
