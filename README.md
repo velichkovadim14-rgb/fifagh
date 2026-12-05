@@ -21,6 +21,8 @@ Then go to http://localhost:8000. You can also turn on GitHub Pages for this rep
 - **Saving**: your progress is saved in localStorage.
 
 ## Controls
+You can change every keyboard key in Settings › Controls. Touch buttons can be made smaller or larger and switched to a left-handed layout.
+
 | Action | Keyboard | Gamepad |
 |---|---|---|
 | Move | WASD / Arrows | Left stick |

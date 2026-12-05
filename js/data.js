@@ -38,6 +38,27 @@ export const DIFFICULTIES = {
   legendary: { label: 'Legendary', mult: 1.4,  reward: 2.0,  speed: 1.10, tackle: 1.40, shoot: 1.00, keeper: 0.80, react: 0.18 },
 };
 
+export const DEFAULT_KEYS = {
+  up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD',
+  sprint: 'ShiftLeft', shoot: 'Space', pass: 'KeyE', lob: 'KeyR', switch: 'KeyQ', pause: 'KeyP',
+};
+export const KEY_ACTIONS = [
+  ['up', 'Move up'], ['down', 'Move down'], ['left', 'Move left'], ['right', 'Move right'],
+  ['sprint', 'Sprint'], ['shoot', 'Shoot / Tackle'], ['pass', 'Pass'], ['lob', 'Lob / Cross'],
+  ['switch', 'Switch player'], ['pause', 'Pause'],
+];
+export function keyName(code) {
+  if (!code) return '—';
+  const named = { Space: 'Space', ShiftLeft: 'L-Shift', ShiftRight: 'R-Shift', ControlLeft: 'L-Ctrl', ControlRight: 'R-Ctrl', AltLeft: 'L-Alt', AltRight: 'R-Alt',
+    ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', Enter: 'Enter', Tab: 'Tab', Backspace: 'Backspace', CapsLock: 'Caps',
+    Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Slash: '/', Backslash: '\\', BracketLeft: '[', BracketRight: ']', Minus: '-', Equal: '=', Backquote: '`' };
+  if (named[code]) return named[code];
+  if (code.startsWith('Key')) return code.slice(3);
+  if (code.startsWith('Digit')) return code.slice(5);
+  if (code.startsWith('Numpad')) return 'Num ' + code.slice(6);
+  return code;
+}
+
 export const DEFAULT_SETTINGS = {
   quality: 'high',        // low | medium | high | ultra
   difficulty: 'normal',
@@ -50,6 +71,9 @@ export const DEFAULT_SETTINGS = {
   crowdVolume: 0.7,
   sfxVolume: 0.9,
   touchControls: 'auto',  // auto | on | off
+  touchSize: 'normal',    // small | normal | large
+  touchLayout: 'right',   // right = buttons on the right, left = left-handed
+  keys: { ...DEFAULT_KEYS },
   bloom: true,
 };
 
@@ -62,7 +86,7 @@ export function defaultProfile() {
     ball: 'classic',
     owned: ['classic'],
     stats: { played: 0, won: 0, drawn: 0, lost: 0, gf: 0, ga: 0 },
-    settings: { ...DEFAULT_SETTINGS },
+    settings: { ...DEFAULT_SETTINGS, keys: { ...DEFAULT_KEYS } },
   };
 }
 
@@ -75,7 +99,7 @@ export function loadProfile() {
     return {
       ...d, ...p,
       stats: { ...d.stats, ...(p.stats || {}) },
-      settings: { ...d.settings, ...(p.settings || {}) },
+      settings: { ...d.settings, ...(p.settings || {}), keys: { ...DEFAULT_KEYS, ...((p.settings && p.settings.keys) || {}) } },
       owned: Array.isArray(p.owned) && p.owned.length ? p.owned : d.owned,
     };
   } catch (e) {

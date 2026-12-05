@@ -4,7 +4,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { TEAMS, BALLS, DIFFICULTIES, loadProfile, saveProfile, defaultProfile, teamById, ballById } from './data.js';
+import { DEFAULT_KEYS, KEY_ACTIONS, keyName, TEAMS, BALLS, DIFFICULTIES, loadProfile, saveProfile, defaultProfile, teamById, ballById } from './data.js';
 import { buildStadium, qualityPreset } from './world.js';
 import { PlayerModel, makeKitMaterials } from './player.js';
 import { makeBallMaterial, HALF_L, HALF_W } from './textures.js';
@@ -69,12 +69,9 @@ class Input {
     this.touchAxis = { x: 0, y: 0 };
     this.touchDown = new Set();
     this.padPrev = {};
-    const map = {
-      Space: 'shoot', KeyK: 'shoot', KeyE: 'pass', KeyJ: 'pass', KeyR: 'lob', KeyL: 'lob', KeyQ: 'switch', KeyU: 'switch',
-      ShiftLeft: 'sprint', ShiftRight: 'sprint', Escape: 'pause', KeyP: 'pause',
-    };
-    this.map = map;
+    this.rebuild();
     addEventListener('keydown', (e) => {
+      const map = this.map;
       if (e.repeat) { if (map[e.code] && e.code !== 'Escape') e.preventDefault(); return; }
       this.keys.add(e.code);
       if (map[e.code]) { this.pressed.add(map[e.code]); if (game.match) e.preventDefault(); }
@@ -82,6 +79,15 @@ class Input {
     });
     addEventListener('keyup', (e) => this.keys.delete(e.code));
     addEventListener('blur', () => this.keys.clear());
+  }
+  rebuild() {
+    // custom bindings; Escape always pauses and arrows always move
+    const map = { Escape: 'pause' };
+    for (const [act] of KEY_ACTIONS) {
+      const code = S.keys[act];
+      if (code && !['up', 'down', 'left', 'right'].includes(act)) map[code] = act;
+    }
+    this.map = map;
   }
   pollPad() {
     const pads = navigator.getGamepads ? navigator.getGamepads() : [];
@@ -98,10 +104,11 @@ class Input {
   axis() {
     let x = 0, y = 0;
     const k = this.keys;
-    if (k.has('KeyA') || k.has('ArrowLeft')) x -= 1;
-    if (k.has('KeyD') || k.has('ArrowRight')) x += 1;
-    if (k.has('KeyW') || k.has('ArrowUp')) y += 1;
-    if (k.has('KeyS') || k.has('ArrowDown')) y -= 1;
+    const b = S.keys;
+    if (k.has(b.left) || k.has('ArrowLeft')) x -= 1;
+    if (k.has(b.right) || k.has('ArrowRight')) x += 1;
+    if (k.has(b.up) || k.has('ArrowUp')) y += 1;
+    if (k.has(b.down) || k.has('ArrowDown')) y -= 1;
     if (x || y) { const l = Math.hypot(x, y); x /= l; y /= l; }
     x += this.touchAxis.x; y += this.touchAxis.y;
     if (this.pad) {
@@ -159,6 +166,12 @@ const input = new Input();
   }
   $('#pause-btn').addEventListener('click', () => { if (game.match) hud.pause(); });
 })();
+function applyTouchLayout() {
+  const t = $('#touch');
+  t.classList.toggle('hidden', !touchEnabled());
+  t.classList.toggle('lefty', S.touchLayout === 'left');
+  t.style.setProperty('--tscale', { small: 0.8, normal: 1, large: 1.25 }[S.touchSize] || 1);
+}
 function touchEnabled() {
   if (S.touchControls === 'on') return true;
   if (S.touchControls === 'off') return false;
@@ -205,7 +218,7 @@ const hud = {
     $('#sb-hn').textContent = h.data.short; $('#sb-an').textContent = a.data.short;
     $('#sb-hc').style.background = h.data.primary; $('#sb-ac').style.background = a.data.primary;
     $('#minimap').classList.toggle('hidden', !S.minimap);
-    $('#touch').classList.toggle('hidden', !touchEnabled());
+    applyTouchLayout();
     this.power(-1);
   },
   update(match, dt) {
@@ -466,6 +479,8 @@ const SEG_OPTIONS = {
   camera: [['broadcast', 'Broadcast'], ['close', 'Close'], ['tactical', 'Tactical'], ['stadium', 'Stadium']],
   quality: [['low', 'Low'], ['medium', 'Medium'], ['high', 'High'], ['ultra', 'Ultra']],
   touchControls: [['auto', 'Auto'], ['on', 'On'], ['off', 'Off']],
+  touchSize: [['small', 'Small'], ['normal', 'Normal'], ['large', 'Large']],
+  touchLayout: [['right', 'Right-handed'], ['left', 'Left-handed']],
 };
 function winReward(diffKey) { return Math.round(250 * DIFFICULTIES[diffKey].reward); }
 function renderSegs(root) {
@@ -525,7 +540,7 @@ function setSetting(key, v) {
   }
   if (game.match) {
     if (key === 'difficulty') game.match.diff = DIFFICULTIES[v];
-    if (key === 'minimap' || key === 'touchControls') hud.setup(game.match);
+    if (key === 'minimap' || key.startsWith('touch')) hud.setup(game.match);
   }
 }
 function renderSettings() {
@@ -542,6 +557,7 @@ function renderSettings() {
     r.oninput = () => setSetting(key, parseFloat(r.value));
   }
   renderControls('#controls-table-s');
+  renderKeybinds();
   const diffSeg = root.querySelector('.seg[data-setting="difficulty"]');
   diffSeg.closest('.setting').style.opacity = game.match ? 0.5 : 1;
   diffSeg.style.pointerEvents = game.match ? 'none' : '';
@@ -550,7 +566,7 @@ for (const tab of $$('#settings-tabs .tab')) tab.onclick = () => {
   for (const t of $$('#settings-tabs .tab')) t.classList.toggle('active', t === tab);
   for (const b of $$('#menu-settings .tab-body')) b.classList.toggle('hidden', b.dataset.body !== tab.dataset.tab);
 };
-$('#settings-back').onclick = () => show(game.settingsReturn);
+$('#settings-back').onclick = () => { listening = null; show(game.settingsReturn); };
 $('#controls-back').onclick = () => show(game.controlsReturn);
 $$('#menu-main [data-go="settings"]').forEach((b) => b.addEventListener('click', () => { game.settingsReturn = 'main'; }, true));
 $$('#menu-main [data-go="controls"]').forEach((b) => b.addEventListener('click', () => { game.controlsReturn = 'main'; }, true));
@@ -566,20 +582,48 @@ $('#reset-btn').onclick = async () => {
 };
 
 function renderControls(sel) {
+  const k = (act) => `<kbd>${keyName(S.keys[act])}</kbd>`;
   const rows = [
-    ['Move', '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / Arrows', 'Left stick', 'Joystick'],
-    ['Sprint', '<kbd>Shift</kbd>', 'RT / RB', 'SPRINT'],
-    ['Shoot (hold for power)', '<kbd>Space</kbd> / <kbd>K</kbd>', 'B', 'SHOOT'],
-    ['Pass', '<kbd>E</kbd> / <kbd>J</kbd>', 'A', 'PASS'],
-    ['Lob / cross', '<kbd>R</kbd> / <kbd>L</kbd>', 'Y', 'LOB'],
-    ['Tackle (defending)', '<kbd>Space</kbd> / <kbd>K</kbd>', 'B', 'SHOOT'],
-    ['Switch player', '<kbd>Q</kbd> / <kbd>U</kbd>', 'X / LB', 'SWITCH'],
-    ['Pause', '<kbd>Esc</kbd> / <kbd>P</kbd>', 'Start', '❚❚'],
+    ['Move', `${k('up')}${k('left')}${k('down')}${k('right')} / Arrows`, 'Left stick', 'Joystick'],
+    ['Sprint', k('sprint'), 'RT / RB', 'SPRINT'],
+    ['Shoot (hold for power)', k('shoot'), 'B', 'SHOOT'],
+    ['Pass', k('pass'), 'A', 'PASS'],
+    ['Lob / cross', k('lob'), 'Y', 'LOB'],
+    ['Tackle (defending)', k('shoot'), 'B', 'SHOOT'],
+    ['Switch player', k('switch'), 'X / LB', 'SWITCH'],
+    ['Pause', `${k('pause')} / <kbd>Esc</kbd>`, 'Start', '❚❚'],
   ];
   $(sel).innerHTML = '<div class="h">Action</div><div class="h">Keyboard</div><div class="h">Gamepad</div><div class="h">Touch</div>' +
     rows.map((r) => r.map((c) => `<div>${c}</div>`).join('')).join('') +
-    '<div style="grid-column:1/-1;color:var(--muted);font-size:13px">Tip: hold a direction while shooting to aim at a corner — up/down picks the post. Over-power it and it flies over the bar!</div>';
+    '<div style="grid-column:1/-1;color:var(--muted);font-size:13px">Tip: hold a direction while shooting to aim at a corner — up/down picks the post. Over-power it and it flies over the bar! Change keys in Settings › Controls.</div>';
 }
+
+// ---------- key rebinding
+let listening = null;
+function renderKeybinds() {
+  $('#keybinds').innerHTML = KEY_ACTIONS.map(([act, label]) =>
+    `<div class="kb-row"><span>${label}</span><button class="kb-btn ${listening === act ? 'listening' : ''}" data-act="${act}">${listening === act ? 'Press a key…' : keyName(S.keys[act])}</button></div>`).join('');
+  for (const b of $$('#keybinds .kb-btn')) b.onclick = () => { listening = listening === b.dataset.act ? null : b.dataset.act; renderKeybinds(); };
+}
+addEventListener('keydown', (e) => {
+  if (!listening) return;
+  e.preventDefault();
+  e.stopImmediatePropagation();
+  if (e.code === 'Escape') { listening = null; renderKeybinds(); return; }
+  const keys = { ...S.keys };
+  // swap if this key is already used by another action
+  const clash = Object.keys(keys).find((a) => keys[a] === e.code && a !== listening);
+  if (clash) keys[clash] = keys[listening];
+  keys[listening] = e.code;
+  listening = null;
+  setSetting('keys', keys);
+  input.rebuild();
+  audio.click();
+  renderKeybinds();
+  renderControls('#controls-table-s');
+  if (clash && game.match) hud.toast(`Swapped with ${KEY_ACTIONS.find(([a]) => a === clash)[1]}`);
+}, true);
+$('#keys-reset').onclick = () => { setSetting('keys', { ...DEFAULT_KEYS }); input.rebuild(); listening = null; renderKeybinds(); renderControls('#controls-table-s'); };
 
 // ---------- pause
 $('#resume-btn').onclick = () => { game.paused = false; hideMenus(); input.clear(); };

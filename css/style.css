@@ -247,8 +247,6 @@ kbd { display: inline-block; padding: 3px 8px; border-radius: 6px; background: r
   .hero { font-size: 34px; margin-bottom: 8px; }
   .btn { padding: 10px 16px; font-size: 14px; }
   .btn.big { padding: 12px 18px; font-size: 16px; }
-  #tbtns { transform: scale(0.8); transform-origin: bottom right; }
-  #stick { transform: scale(0.85); transform-origin: bottom left; }
   #minimap { display: none; }
 }
 
@@ -256,3 +254,23 @@ kbd { display: inline-block; padding: 3px 8px; border-radius: 6px; background: r
 .sticky-start { position: sticky; bottom: -28px; margin: 18px -28px -28px; padding: 14px 28px 20px; background: linear-gradient(180deg, rgba(8,14,30,0), rgba(8,14,30,0.95) 35%); z-index: 2; }
 .sticky-start .btn.wide { margin-top: 0; }
 @media (max-width: 760px) { .sticky-start { margin: 18px -18px -18px; padding: 12px 18px 16px; bottom: -18px; } }
+
+.keybinds { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px 18px; padding: 10px 4px 14px; border-bottom: 1px solid rgba(255,255,255,0.06); }
+.kb-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 14px; font-weight: 700; }
+.kb-btn { font-family: inherit; min-width: 104px; min-height: 40px; padding: 6px 12px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.2); border-bottom-width: 3px; background: rgba(255,255,255,0.08); color: #fff; font-weight: 900; font-size: 14px; cursor: pointer; }
+.kb-btn:hover { border-color: var(--accent); }
+.kb-btn.listening { background: linear-gradient(90deg, #12c2e9, #7c4dff); border-color: transparent; animation: kbPulse 0.8s ease infinite alternate; }
+@keyframes kbPulse { to { opacity: 0.65; } }
+#stick { transform: scale(var(--tscale, 1)); transform-origin: bottom left; }
+#tbtns { transform: scale(var(--tscale, 1)); transform-origin: bottom right; }
+#touch.lefty #stick { left: auto; right: 4vw; transform-origin: bottom right; }
+#touch.lefty #tbtns { right: auto; left: 3vw; transform-origin: bottom left; }
+#touch.lefty .tbtn.shoot { right: auto; left: 0; }
+#touch.lefty .tbtn.pass { right: auto; left: 106px; }
+#touch.lefty .tbtn.lob { right: auto; left: 20px; }
+#touch.lefty .tbtn.sprint { right: auto; left: 120px; }
+#touch.lefty .tbtn.switch { right: auto; left: 170px; }
+@media (max-height: 500px) {
+  #tbtns { transform: scale(calc(var(--tscale, 1) * 0.8)); }
+  #stick { transform: scale(calc(var(--tscale, 1) * 0.85)); }
+}
